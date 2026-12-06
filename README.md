@@ -1,12 +1,12 @@
 # Lipsic — Instinct Human Presenter Engine
 
-Lipsic is a self-hostable, API-first talking-presenter pipeline for turning a still character portrait + a finished voice track into a 720p MP4. The initial target is Arabic narration, Fish Audio voice files, one reusable presenter identity, and a fixed studio background.
+Lipsic is a self-hostable, API-first presenter pipeline for turning a character portrait + finished voice track into a 720p MP4. The target is Arabic narration, Fish Audio, one reusable presenter identity, and a fixed studio background.
 
 ## Current implementation status
 
-This repository contains the API, persistent job state, upload handling, worker pipeline, FFmpeg assembly, and an external animation-engine adapter contract.
+The repository contains the FastAPI job API, persistent job state, upload handling, FFmpeg assembly, and now a **native Hallo2 long-inference adapter**. The adapter invokes the official Hallo2 script, prepares the 16 kHz WAV input, and hands the generated MP4 back to Lipsic.
 
-**Important:** the animation backend is an integration point, not a bundled pretrained model. No model weights are included. A real Arabic acceptance test must pass before calling the video-generation path production-ready. The API reports a clear error if the animation command is not configured.
+**The adapter code is integrated; the model runtime and weights are not bundled, and no GPU render has been run from this repository.** Arabic lip-sync is not yet validated: the upstream configuration uses Wav2Vec2 Base 960h, whose speech encoder is English-trained. The illustrated portrait must also pass upstream face preprocessing. See [docs/hallo2-integration.md](docs/hallo2-integration.md).
 
 ## Architecture
 
@@ -21,15 +21,15 @@ Instinct / client
       |
       +--> portrait + Fish Audio file
       |
-      +--> configured animation engine (external command adapter)
+      +--> Hallo2 long-duration adapter (isolated CUDA/PyTorch environment)
       |
-      +--> FFmpeg: compose animated presenter + studio background/audio
+      +--> FFmpeg: normalize 720p + exact supplied audio
       |
       v
  MP4 result + job status
 ```
 
-## Quick start (local CPU API; animation requires a compatible GPU backend)
+## Quick start (API)
 
 1. Install Python 3.11+ and FFmpeg.
 2. Create an environment and install dependencies:
@@ -49,11 +49,18 @@ Instinct / client
 
 4. Open `http://localhost:8000/docs`.
 
-## Configure an animation backend
+## Enable Hallo2
 
-Set `LIPSIC_ENGINE_COMMAND` to a command-line adapter that accepts the arguments documented in [docs/engine-adapter.md](docs/engine-adapter.md). The adapter must generate a silent or audio-bearing presenter video from a portrait and WAV audio. Lipsic validates the output and performs final muxing.
+Install the official Hallo2 checkout and pretrained weights in a separate CUDA environment, then set:
 
-The command is executed without a shell. Do not put secrets in the command string. Use environment variables for credentials.
+```env
+LIPSIC_ENGINE_BACKEND=hallo2
+LIPSIC_HALLO2_ROOT=/absolute/path/to/hallo2
+LIPSIC_HALLO2_PYTHON=/absolute/path/to/hallo2-python
+LIPSIC_HALLO2_CONFIG=configs/inference/long.yaml
+```
+
+See [docs/hallo2-integration.md](docs/hallo2-integration.md) for exact constraints and validation gates. Alternatively, set `LIPSIC_ENGINE_BACKEND=command` and provide a custom `LIPSIC_ENGINE_COMMAND`.
 
 ## API
 
@@ -66,26 +73,17 @@ The command is executed without a shell. Do not put secrets in the command strin
 
 See [docs/api.md](docs/api.md).
 
-## Defaults
+## Defaults and deployment
 
-- Output: 1280x720, 25 fps, H.264/AAC, MP4
-- Background: configured fixed studio image (optional; otherwise engine output background is retained)
-- Audio: uploaded finished voice track (Fish Audio output supported as a normal audio file)
-- Job state: SQLite locally; use a managed database/object store for multi-instance deployment
-- Worker: in-process background task for the first version; use a queue-backed worker for production
+- Final output: 1280x720, 25 fps, H.264/AAC, MP4
+- Audio: exact uploaded Fish Audio track is re-muxed after animation
+- Job state: SQLite locally; use managed DB/object storage for multi-instance deployment
+- Worker: in-process background task for the first version; use a durable queue for production
+- GPU hosting: provider-dependent; free GPU quotas are not guaranteed or unlimited
+- The current Hallo2 output is opaque/full-frame. A separate fixed studio background still needs a validated foreground-matting stage.
 
-## Security and deployment notes
+## Security
 
 - Keep the API private behind authentication before exposing it to agents or the public internet.
-- Store uploaded files outside the web root.
-- Set upload size limits and retention policies in production.
 - Do not commit voice files, portraits, model weights, API keys, or generated videos.
-- GPU hosting is provider-dependent; free GPU quotas are not guaranteed or unlimited.
-
-## Roadmap
-
-1. Validate one Arabic 30-second sample with a selected backend.
-2. Measure lip-sync quality, identity consistency, render time, and VRAM.
-3. Validate a full 3–5 minute episode.
-4. Move jobs to a durable queue and assets to object storage.
-5. Add authentication, per-agent tokens, retries, and observability.
+- Apply upload limits and retention policies in production.
