@@ -4,6 +4,7 @@ import os
 import secrets
 import subprocess
 import tempfile
+import shutil
 from pathlib import Path
 
 import torch
@@ -58,8 +59,8 @@ async def render(
     if not inference.is_file() or not Path(TA2_PYTHON).is_file():
         raise HTTPException(503, "TA2.0 runtime is not installed.")
 
-    with tempfile.TemporaryDirectory(prefix="lipsic-ta2-") as temp:
-        root = Path(temp)
+    root = Path(tempfile.mkdtemp(prefix="lipsic-ta2-"))
+    try:
         image_ext = Path(portrait.filename or "portrait.png").suffix.lower()
         audio_ext = Path(audio.filename or "voice.wav").suffix.lower()
         if image_ext not in {".png", ".jpg", ".jpeg", ".webp"}:
@@ -88,10 +89,11 @@ async def render(
             raise HTTPException(500, detail)
         if not output_path.is_file() or output_path.stat().st_size < 10_000:
             raise HTTPException(500, "TA2.0 completed without a valid MP4.")
-        # FileResponse streams the result before the temporary directory is removed
-        # only if the response owns the background cleanup.
         from starlette.background import BackgroundTask
         return FileResponse(
             output_path, media_type="video/mp4", filename="lipsic-ta2-output.mp4",
-            background=BackgroundTask(lambda: None),
+            background=BackgroundTask(shutil.rmtree, root, ignore_errors=True),
         )
+    except Exception:
+        shutil.rmtree(root, ignore_errors=True)
+        raise
