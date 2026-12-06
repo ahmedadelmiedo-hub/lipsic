@@ -1,46 +1,47 @@
 # Animation model evaluation
 
-Status: **candidate evaluation — no backend selected as production-ready yet**.
+Status: **no production-ready backend yet**. The target is a stable reusable illustrated presenter, Arabic Fish Audio narration, lip synchronization, subtle head/expression motion, and 3–5 minute episodes. Final delivery target: 1280×720, 25 fps.
 
-The target is one stable presenter image, Arabic Fish Audio narration, visible mouth movement, subtle head/expression motion, and 3–5 minute episodes at 720p.
-
-## Candidate A: Hallo2 — first long-form candidate
+## Candidate A: Hallo2 — long-form candidate, Arabic blocker
 
 Official repository: https://github.com/fudan-generative-vision/hallo2
 
-Hallo2 is explicitly designed for long-duration, high-resolution audio-driven portrait animation and its repository identifies an MIT license. That makes it the first candidate to test against the 3–5 minute requirement.
+Hallo2 is explicitly designed for long-duration portrait animation. Its official inference README says the driving audio must be English and its configuration uses Wav2Vec2 Base 960h. Therefore it is **not an evidence-backed Arabic solution**. Do not spend GPU time treating Arabic support as established.
 
-Risks to validate:
-- Arabic speech was not confirmed as an officially supported language in the project materials reviewed.
-- Long-duration architecture does not guarantee fast rendering or stable identity on free/low-memory GPUs.
-- The user's illustrated portrait may need careful preprocessing to become a compatible face reference.
+Other risks:
+- The illustrated reference must pass upstream face detection and preprocessing.
+- Output is a full-frame video, not a transparent presenter layer; a fixed studio background requires a separate validated compositing/matting stage.
+- The long-form workflow still needs a real 3–5 minute stability and VRAM benchmark.
 
-## Candidate B: EchoMimic V2 — motion-rich alternative
+## Candidate B: EchoMimic V2 — motion-rich alternative, Arabic blocker
 
 Official repository: https://github.com/antgroup/echomimic_v2
 
-EchoMimic V2 targets audio-driven semi-body human animation and its repository identifies an Apache-2.0 license. It is worth testing if natural head and upper-body motion is more important than the simplest portrait-only pipeline.
+EchoMimic V2 targets semi-body audio-driven animation. Its published model release identifies training on English and Mandarin Chinese; its inference config references Wav2Vec2 Base 960h. Arabic quality is therefore unverified. Its pose-sequence input and GPU requirements also make it a heavier integration, not a drop-in solution for a single portrait plus audio.
 
-Risks to validate:
-- The repository's demonstrated speech examples do not establish Arabic quality.
-- Its semi-body generation may increase GPU cost and complexity relative to a face-focused presenter.
-- The 3–5 minute episode workflow must be benchmarked; short demos are not evidence of long-form stability.
+## Candidate C: Neosapience TalkingAvatar (TA2.0) — illustration-style candidate, Arabic blocker
 
-## Decision rule
+Official repository: https://github.com/neosapience/TA2.0  
+Model card: https://huggingface.co/neosapience/TA2.0
 
-Do not hard-code either model as the production engine until both are tested with the exact same:
-- 30-second Arabic Fish Audio sample
-- Presenter reference image supplied for Lipsic
-- 720p target
-- Same evaluation checklist
+TA2.0 generates expressive avatar video from one reference image and speech audio, and its training dataset contains anime-style characters, making its image domain potentially closer to an illustrated presenter. However:
+- The released runtime uses `facebook/wav2vec2-base-960h`.
+- Its published training dataset lists nine languages but does not include Arabic.
+- Its published verification was performed on an NVIDIA H100; model weights are about 14.5 GB.
+- The public verification demonstrates a short smoke test and default generation, not a 3–5 minute Arabic episode.
 
-Score each from 1–5 for Arabic lip-sync, identity consistency, head/expression naturalness, render time, peak VRAM, and operational stability. Record the model/code license separately from the license and usage terms of downloaded weights.
+It is a sensible **short-sample research candidate** for stylized images, but not an established Arabic solution.
+
+## Decision
+
+None of these three candidates is currently verified for the actual combination of **Arabic audio + the user's illustrated portrait + long-form output**. Hallo2 remains the long-duration reference, while TA2.0 is the better image-domain candidate to test on a short clip. Neither should be labelled production-ready until tested with the actual Arabic input.
 
 ## Acceptance gates
 
-1. 30-second Arabic clip: mouth timing must be visibly aligned and the face must remain recognizable.
-2. 3–5 minute clip: no major identity drift, frozen sections, or audio/video duration mismatch.
-3. Final MP4: 1280x720, 25 fps, H.264/AAC, exact supplied Fish Audio track.
-4. Deployment: reproducible install, pinned dependencies, model checksums, and clear GPU memory requirements.
+1. 15–30 second Arabic Fish Audio sample: mouth timing visibly aligned; character identity preserved.
+2. The exact illustrated reference passes preprocessing without replacing it with a generated lookalike.
+3. 3–5 minute test: no major identity drift, frozen sections, or audio/video duration mismatch.
+4. Final MP4: 1280×720, 25 fps, H.264/AAC, original supplied Fish Audio track.
+5. Record peak VRAM, render time, dependency versions, checkpoint hashes, and license terms for both code and weights.
 
-Until these gates pass, the API remains engine-neutral and will report a clear job failure if no adapter is configured. This is preferable to silently producing a fake success.
+No GPU execution environment or model weights are connected to this workspace, so a rendered sample cannot be truthfully claimed yet. The current Hallo2 adapter is an integration only; it has not passed runtime validation.
