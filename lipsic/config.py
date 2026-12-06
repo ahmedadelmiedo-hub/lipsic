@@ -13,6 +13,9 @@ class Settings(BaseSettings):
     LIPSIC_HALLO2_CONFIG: str = "configs/inference/long.yaml"
     LIPSIC_HALLO2_PYTHON: str = "python"
     LIPSIC_HALLO2_TIMEOUT_SECONDS: int = 21600
+    LIPSIC_GPU_WORKER_URL: str = ""
+    LIPSIC_GPU_WORKER_TOKEN: str = ""
+    LIPSIC_GPU_WORKER_TIMEOUT_SECONDS: int = 21600
     LIPSIC_STUDIO_BACKGROUND: str = ""
     LIPSIC_OUTPUT_WIDTH: int = 1280
     LIPSIC_OUTPUT_HEIGHT: int = 720
