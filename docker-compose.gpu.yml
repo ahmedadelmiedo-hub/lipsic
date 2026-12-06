@@ -1,0 +1,24 @@
+services:
+  lipsic-gpu-worker:
+    build:
+      context: ./gpu_worker
+      dockerfile: Dockerfile
+    profiles: ["gpu"]
+    ports:
+      - "127.0.0.1:8100:8100"
+    environment:
+      LIPSIC_GPU_WORKER_TOKEN: ${LIPSIC_GPU_WORKER_TOKEN:?Set a strong random worker token in .env}
+      LIPSIC_GPU_MAX_UPLOAD_MB: ${LIPSIC_MAX_UPLOAD_MB:-250}
+    volumes:
+      - ta2-model-cache:/root/.cache/huggingface
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    restart: unless-stopped
+
+volumes:
+  ta2-model-cache:
