@@ -60,7 +60,7 @@ LIPSIC_HALLO2_PYTHON=/absolute/path/to/hallo2-python
 LIPSIC_HALLO2_CONFIG=configs/inference/long.yaml
 ```
 
-See [docs/hallo2-integration.md](docs/hallo2-integration.md) for exact constraints and validation gates. Alternatively, set `LIPSIC_ENGINE_BACKEND=command` and provide a custom `LIPSIC_ENGINE_COMMAND`.
+See [docs/hallo2-integration.md](docs/hallo2-integration.md) for exact constraints and validation gates. The current GPU hosting decision and first-run checklist are in [docs/gpu-runtime-plan.md](docs/gpu-runtime-plan.md). TA2.0 is the current short-sample research candidate; it is not yet integrated or verified with Arabic audio. Alternatively, set `LIPSIC_ENGINE_BACKEND=command` and provide a custom `LIPSIC_ENGINE_COMMAND`.
 
 ## API
 
