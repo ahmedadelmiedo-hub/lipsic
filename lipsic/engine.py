@@ -1,8 +1,9 @@
-"""Adapter contract for a separately installed audio-driven portrait animation model."""
+"""Select and invoke the configured portrait-animation backend."""
 import os
 import shlex
 import subprocess
 from pathlib import Path
+
 from .config import settings
 
 
@@ -11,12 +12,22 @@ class EngineNotConfigured(RuntimeError):
 
 
 def render_presenter(portrait: Path, audio: Path, output_video: Path) -> None:
+    backend = settings.LIPSIC_ENGINE_BACKEND.strip().lower()
+    if backend == "hallo2":
+        from .hallo2_adapter import render_with_hallo2
+        render_with_hallo2(portrait, audio, output_video)
+        return
+
+    if backend not in {"", "command"}:
+        raise EngineNotConfigured(
+            f"Unsupported LIPSIC_ENGINE_BACKEND={backend!r}. Supported: command, hallo2."
+        )
+
     command = settings.LIPSIC_ENGINE_COMMAND.strip()
     if not command:
         raise EngineNotConfigured(
-            "No animation backend configured. Set LIPSIC_ENGINE_COMMAND to an adapter "
-            "that follows docs/engine-adapter.md. The API and job pipeline are installed, "
-            "but no pretrained animation model is bundled."
+            "No animation backend configured. Set LIPSIC_ENGINE_BACKEND=hallo2 and "
+            "LIPSIC_HALLO2_ROOT, or configure LIPSIC_ENGINE_COMMAND."
         )
 
     args = shlex.split(command, posix=os.name != "nt")
