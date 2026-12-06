@@ -31,6 +31,8 @@ The API sends each queued job to the worker and stores the returned MP4 in the n
 
 ## Deploy
 
+For a single Docker host running both the lightweight API and GPU worker, configure the worker token and remote worker settings in `.env`, then start the base API and GPU profile together using Docker Compose. The API reaches the worker over the Compose private network; the worker's host port is loopback-bound.
+
 1. Use an NVIDIA GPU host with Docker, NVIDIA Container Toolkit, and sufficient VRAM. The upstream project reports about 13 GB CUDA allocation after model load and verified default inference on H100; use an H100/A100-class GPU for the first deployment benchmark.
 2. Build and start the GPU worker using the Compose GPU profile on that host.
 3. Set the same worker URL and token on the Lipsic API, using private networking. Do not expose port 8100 publicly.
