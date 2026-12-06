@@ -13,6 +13,10 @@ class EngineNotConfigured(RuntimeError):
 
 def render_presenter(portrait: Path, audio: Path, output_video: Path) -> None:
     backend = settings.LIPSIC_ENGINE_BACKEND.strip().lower()
+    if backend == "ta2_remote":
+        from .ta2_remote_adapter import render_with_remote_ta2
+        render_with_remote_ta2(portrait, audio, output_video)
+        return
     if backend == "hallo2":
         from .hallo2_adapter import render_with_hallo2
         render_with_hallo2(portrait, audio, output_video)
@@ -20,7 +24,7 @@ def render_presenter(portrait: Path, audio: Path, output_video: Path) -> None:
 
     if backend not in {"", "command"}:
         raise EngineNotConfigured(
-            f"Unsupported LIPSIC_ENGINE_BACKEND={backend!r}. Supported: command, hallo2."
+            f"Unsupported LIPSIC_ENGINE_BACKEND={backend!r}. Supported: command, hallo2, ta2_remote."
         )
 
     command = settings.LIPSIC_ENGINE_COMMAND.strip()
