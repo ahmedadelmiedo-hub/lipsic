@@ -13,6 +13,14 @@ class Settings(BaseSettings):
     LIPSIC_HALLO2_CONFIG: str = "configs/inference/long.yaml"
     LIPSIC_HALLO2_PYTHON: str = "python"
     LIPSIC_HALLO2_TIMEOUT_SECONDS: int = 21600
+    LIPSIC_MUSETALK_ROOT: str = ""
+    LIPSIC_MUSETALK_CONFIG: str = "configs/inference/test.yaml"
+    LIPSIC_MUSETALK_PYTHON: str = "python"
+    LIPSIC_MUSETALK_UNET: str = "models/musetalkV15/unet.pth"
+    LIPSIC_MUSETALK_UNET_CONFIG: str = "models/musetalkV15/musetalk.json"
+    LIPSIC_MUSETALK_VERSION: str = "v15"
+    LIPSIC_MUSETALK_FLOAT16: bool = True
+    LIPSIC_MUSETALK_TIMEOUT_SECONDS: int = 21600
     LIPSIC_GPU_WORKER_URL: str = ""
     LIPSIC_GPU_WORKER_TOKEN: str = ""
     LIPSIC_GPU_WORKER_TIMEOUT_SECONDS: int = 21600
